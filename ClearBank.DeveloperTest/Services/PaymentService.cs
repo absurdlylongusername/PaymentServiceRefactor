@@ -18,34 +18,34 @@ namespace ClearBank.DeveloperTest.Services
             if (string.IsNullOrWhiteSpace(request.DebtorAccountNumber)) return new(false);
             if (string.IsNullOrWhiteSpace(request.CreditorAccountNumber)) return new(false);
 
-            var payingAccount = accountDataStore.GetAccount(request.DebtorAccountNumber);
-            var receivingAccount = accountDataStore.GetAccount(request.CreditorAccountNumber);
-            if (payingAccount is null || receivingAccount is null) return new(false);
+            var debtorAccount = accountDataStore.GetAccount(request.DebtorAccountNumber);
+            var creditorAccount = accountDataStore.GetAccount(request.CreditorAccountNumber);
+            if (debtorAccount is null || creditorAccount is null) return new(false);
 
             // Status checks
-            if (receivingAccount.Status == AccountStatus.Disabled ||
-                payingAccount.Status == AccountStatus.Disabled ||
-                payingAccount.Status == AccountStatus.InboundPaymentsOnly)
+            if (creditorAccount.Status == AccountStatus.Disabled ||
+                debtorAccount.Status == AccountStatus.Disabled ||
+                debtorAccount.Status == AccountStatus.InboundPaymentsOnly)
             {
                 return new(false);
             }
 
             // Ensure scheme is allowed by both accounts
-            if (!payingAccount.AllowedPaymentSchemes.HasFlag(request.PaymentScheme) ||
-                !receivingAccount.AllowedPaymentSchemes.HasFlag(request.PaymentScheme))
+            if (!debtorAccount.AllowedPaymentSchemes.HasFlag(request.PaymentScheme) ||
+                !creditorAccount.AllowedPaymentSchemes.HasFlag(request.PaymentScheme))
             {
                 return new(false);
             }
 
             // Balance check
-            if (payingAccount.Balance < request.Amount) return new(false);
+            if (debtorAccount.Balance < request.Amount) return new(false);
 
             // Apply transfer
-            payingAccount.Balance -= request.Amount;
-            receivingAccount.Balance += request.Amount;
+            debtorAccount.Balance -= request.Amount;
+            creditorAccount.Balance += request.Amount;
 
-            accountDataStore.UpdateAccount(payingAccount);
-            accountDataStore.UpdateAccount(receivingAccount);
+            accountDataStore.UpdateAccount(debtorAccount);
+            accountDataStore.UpdateAccount(creditorAccount);
 
             return new(true);
         }
